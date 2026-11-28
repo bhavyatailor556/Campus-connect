@@ -46,7 +46,7 @@ export async function signUpAction(
   const supabase = await createClient();
   const origin = (await headers()).get("origin") ?? "http://localhost:3000";
 
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
@@ -65,6 +65,24 @@ export async function signUpAction(
     return { ok: false, message: friendlyAuthError(error.message) };
   }
 
+  // When the project has email confirmation DISABLED, signUp returns a live
+  // session: the user is signed in right now — route them straight to their
+  // dashboard with no email step anywhere (owner decision, 2026-11-29).
+  if (data.session) {
+    const userId = data.user?.id;
+    if (userId) {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("role, is_active")
+        .eq("id", userId)
+        .single();
+      if (profile?.is_active) {
+        redirect(getDashboardPath(profile.role as Role));
+      }
+    }
+  }
+
+  // Project still has email confirmation enabled: ask them to confirm first.
   return {
     ok: true,
     redirectTo: "/login?registered=1",
