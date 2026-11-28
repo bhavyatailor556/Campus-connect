@@ -1,6 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
-import { getDashboardPath } from "@/types/app";
 
 /**
  * Next.js 16 proxy (formerly middleware). Runs before each request.
@@ -48,13 +47,11 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
-  // Signed-in users have no business on the auth pages; send them to their
-  // dashboard. Their database role decides where, and pages/actions still
+  // Signed-in users may still open /login and /register (owner decision):
+  // this is how a second account gets created or a session gets switched.
+  // Signing in again simply replaces the browser's session cookie; the new
+  // account's database role then decides routing. Pages and actions still
   // verify the role themselves.
-  if (user?.role && (pathname === "/login" || pathname === "/register")) {
-    return NextResponse.redirect(new URL(getDashboardPath(user.role), request.url));
-  }
-
   return response;
 }
 
