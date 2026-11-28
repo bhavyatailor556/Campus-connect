@@ -14,6 +14,12 @@ import { createClient } from "@/lib/supabase/server";
  * the definitions (not the implementation) are the contract.
  */
 
+/** Placement rate = placed ÷ active students × 100 (1 decimal); null when there are no active students. */
+export function computePlacementRate(placed: number, activeStudents: number): number | null {
+  if (activeStudents <= 0) return null;
+  return Math.round((placed / activeStudents) * 1000) / 10;
+}
+
 export type Analytics = {
   activeStudents: number;
   activeRecruiters: number;
@@ -63,10 +69,7 @@ export async function getAnalytics(): Promise<Analytics> {
   }
 
   const activeStudentCount = activeStudents ?? 0;
-  const placementRate =
-    activeStudentCount > 0
-      ? Math.round((placedStudentIds.size / activeStudentCount) * 1000) / 10
-      : null;
+  const placementRate = computePlacementRate(placedStudentIds.size, activeStudentCount);
 
   const branchRows = (studentBranches ?? []) as unknown as {
     user_id: string;
@@ -106,7 +109,7 @@ export async function getAnalytics(): Promise<Analytics> {
     students: entry.students,
     applications: entry.applications,
     placed: entry.placed,
-    placementRate: entry.students > 0 ? Math.round((entry.placed / entry.students) * 1000) / 10 : null,
+    placementRate: computePlacementRate(entry.placed, entry.students),
   }));
 
   return {
