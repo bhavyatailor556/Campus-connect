@@ -5,6 +5,11 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { loginSchema, registerSchema } from "@/lib/validation";
 import { getDashboardPath, type Role } from "@/types/app";
+import {
+  clearSigninFailures,
+  recordSigninFailure,
+  signinLockRemainingMinutes,
+} from "./signin-lockout";
 import { fieldErrorsFromZod, type FormResult } from "./types";
 
 /**
@@ -81,10 +86,24 @@ export async function signInAction(
   }
 
   const supabase = await createClient();
+
+  const lockRemainingMin = signinLockRemainingMinutes(parsed.data.email);
+  if (lockRemainingMin !== null) {
+    return {
+      ok: false,
+      message: `Too many failed attempts. This email is locked for about ${lockRemainingMin} more minute(s).`,
+    };
+  }
+
   const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) {
+    // Only wrong-password attempts count toward the flat lockout.
+    if (error.message.toLowerCase().includes("invalid login credentials")) {
+      recordSigninFailure(parsed.data.email);
+    }
     return { ok: false, message: friendlyAuthError(error.message) };
   }
+  clearSigninFailures(parsed.data.email);
 
   // The dashboard target always comes from the database role, never from
   // client input. Disabled accounts are rejected here as well as by the proxy.
