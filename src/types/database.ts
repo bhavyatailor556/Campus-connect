@@ -619,6 +619,14 @@ export type Database = {
     Functions: {
       cc_role: { Args: Record<never, never>; Returns: string | null };
       cc_is_active_user: { Args: { p_user: string }; Returns: boolean };
+      cc_student_applied_to_job: {
+        Args: { p_job_id: number };
+        Returns: boolean;
+      };
+      cc_caller_owns_application_job: {
+        Args: { p_application_id: number };
+        Returns: boolean;
+      };
       handle_new_user: { Args: Record<never, never>; Returns: undefined };
       jobs_guard: { Args: Record<never, never>; Returns: undefined };
       job_criteria_guard: { Args: Record<never, never>; Returns: undefined };

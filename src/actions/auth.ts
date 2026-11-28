@@ -93,14 +93,29 @@ export async function signInAction(
     return { ok: false, message: "Sign-in did not return a user. Please try again." };
   }
 
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select("role, is_active")
     .eq("id", userId)
     .single();
 
+  if (profileError) {
+    console.error("[signInAction] Profile lookup failed:", {
+      code: profileError.code,
+      message: profileError.message,
+      details: profileError.details,
+    });
+    return {
+      ok: false,
+      message: "Unable to load your account profile. Please try again.",
+    };
+  }
+
   if (!profile) {
-    return { ok: false, message: "Account setup is incomplete. Please contact the placement cell." };
+    return {
+      ok: false,
+      message: "Account setup is incomplete. Please contact the placement cell.",
+    };
   }
   if (!profile.is_active) {
     return { ok: false, message: "Your account is disabled. Please contact the placement cell." };
