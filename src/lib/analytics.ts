@@ -51,7 +51,12 @@ export async function getAnalytics(): Promise<Analytics> {
 
   const { data: studentBranches, error: studentBranchesError } = await supabase
     .from("student_profiles")
-    .select("user_id, branch_id, branches(code, name)");
+    .select("user_id, branch_id, branches(code, name), profiles!inner(role, is_active)")
+    // Branch results count CURRENT active students only — a user promoted to
+    // admin (or disabled) keeps their student_profiles row but must not be
+    // counted, matching the "active students" definition above.
+    .eq("profiles.role", "student")
+    .eq("profiles.is_active", true);
   if (studentBranchesError) throw new Error(studentBranchesError.message);
 
   const statusCounts = new Map<string, number>();
