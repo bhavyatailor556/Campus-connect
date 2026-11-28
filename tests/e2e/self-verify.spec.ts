@@ -20,13 +20,17 @@ import { captureRestContext, getSession, restGet, signIn } from "./helpers";
 test.describe.configure({ mode: "serial" });
 
 const stamp = randomUUID().replaceAll("-", "").slice(0, 8);
+// The hosted auth rejected reserved domains (example.com) — a mainstream
+// domain with a randomized, non-existent local part passes validation and
+// (when confirmations are disabled) needs no mailbox access.
+const domain = process.env.E2E_EMAIL_DOMAIN ?? "gmail.com";
 const student = {
-  email: `e2e-student-${stamp}@example.com`,
+  email: `cc.e2e.student.${stamp}@${domain}`,
   password: `Cc-${randomUUID().replaceAll("-", "").slice(0, 16)}!1`,
   fullName: "E2E Student (fictitious)",
 };
 const recruiter = {
-  email: `e2e-recruiter-${stamp}@example.com`,
+  email: `cc.e2e.recruiter.${stamp}@${domain}`,
   password: `Cc-${randomUUID().replaceAll("-", "").slice(0, 16)}!1`,
   fullName: "E2E Recruiter (fictitious)",
 };
