@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { GraduationCapIcon } from "lucide-react";
+import { GraduationCapIcon, LogOutIcon } from "lucide-react";
+import { signOutAction } from "@/actions/auth";
 import { getNavItems, type NavItem } from "@/components/layout/nav-items";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import type { Role } from "@/types/app";
 
 function Wordmark() {
@@ -56,9 +58,17 @@ function SidebarUser({ role, fullName }: { role: Role; fullName: string }) {
   return (
     <div className="border-t px-3 py-3">
       <p className="truncate text-sm font-medium">{fullName}</p>
-      <Badge variant="secondary" className="mt-1 capitalize">
-        {role}
-      </Badge>
+      <div className="mt-1.5 flex items-center justify-between gap-2">
+        <Badge variant="secondary" className="capitalize">
+          {role}
+        </Badge>
+        <form action={signOutAction}>
+          <Button variant="outline" size="sm" type="submit" aria-label="Sign out">
+            <LogOutIcon className="size-3.5" aria-hidden />
+            Sign out
+          </Button>
+        </form>
+      </div>
     </div>
   );
 }
