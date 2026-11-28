@@ -95,7 +95,7 @@ All local on `main`. **Nothing pushed, nothing deployed, no hosted-database chan
 
 1. `npx supabase login` → link the **existing** Mumbai project → `npx supabase migration list` (inspect) → `npx supabase db push` → run `supabase/seed.sql` once (replace the branch template with the official list) → register → promote the first admin (seed.sql footer)
 2. Fill `.env.local` (URL, publishable key, `SUPABASE_SECRET_KEY`, `CRON_SECRET`; Resend optional) — existence is checked, never contents
-3. Dashboard: confirm-signup template → `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`; Realtime → disable "Allow public access"
+3. Dashboard: confirm-signup template → `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup`; Realtime → disable "Allow public access"
 4. `npx playwright install chromium`, then `npm run test:e2e` with `.env.local` present
 5. Live verification pass (the checklist below) before the demo
 6. Optional: Resend verified domain + `EMAIL_FROM`; 5-minute cron → `POST /api/cron/dispatch-emails` with `Authorization: Bearer <CRON_SECRET>`; Vercel env vars + region `bom1` at deployment (explicit approval)

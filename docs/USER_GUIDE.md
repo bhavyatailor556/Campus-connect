@@ -24,7 +24,7 @@ A student-developed placement portal prototype for TCET, Mumbai. **Not an offici
 4. **Create your admin** — register a normal account at `/register` (as a student or recruiter), then run the commented `update` statement at the bottom of `seed.sql` with your email.
 
 5. **Dashboard settings**
-   - Auth → URL Configuration → change the "Confirm signup" template to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`
+   - Auth → URL Configuration → change the "Confirm signup" template to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup`
    - Realtime → disable **Allow public access**
    - Add your deployed URL to the redirect allow-list before going live
 
