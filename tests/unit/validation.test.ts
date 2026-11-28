@@ -36,6 +36,7 @@ describe("registerSchema", () => {
     confirmPassword: "longenough1",
     role: "student",
     branchId: "3",
+    divisionId: "7",
   };
 
   it("accepts a student with a branch", () => {
@@ -57,7 +58,9 @@ describe("registerSchema", () => {
 
   it("allows a recruiter without a branch", () => {
     expect(
-      registerSchema.safeParse({ ...base, role: "recruiter", branchId: "" }).success,
+      registerSchema
+        .safeParse({ ...base, role: "recruiter", branchId: "", divisionId: "" })
+        .success,
     ).toBe(true);
   });
 
@@ -75,6 +78,14 @@ describe("registerSchema", () => {
       registerSchema.safeParse({ ...base, password: "12345678", confirmPassword: "12345678" })
         .success,
     ).toBe(true);
+  });
+
+  it("requires a division for students", () => {
+    const result = registerSchema.safeParse({ ...base, divisionId: "" });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.some((i) => i.path.includes("divisionId"))).toBe(true);
+    }
   });
 
   it("rejects branch ids that are not positive integers", () => {

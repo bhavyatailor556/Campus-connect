@@ -34,6 +34,15 @@ export type Analytics = {
     placed: number;
     placementRate: number | null;
   }[];
+  divisionStats: {
+    branch: string;
+    division: string | null;
+    label: string;
+    students: number;
+    applications: number;
+    placed: number;
+    placementRate: number | null;
+  }[];
 };
 
 export async function getAnalytics(): Promise<Analytics> {
@@ -51,7 +60,9 @@ export async function getAnalytics(): Promise<Analytics> {
 
   const { data: studentBranches, error: studentBranchesError } = await supabase
     .from("student_profiles")
-    .select("user_id, branch_id, branches(code, name), profiles!inner(role, is_active)")
+    .select(
+      "user_id, branch_id, division_id, branches(code, name), divisions(name), profiles!inner(role, is_active)",
+    )
     // Branch results count CURRENT active students only — a user promoted to
     // admin (or disabled) keeps their student_profiles row but must not be
     // counted, matching the "active students" definition above.
@@ -79,6 +90,8 @@ export async function getAnalytics(): Promise<Analytics> {
   const branchRows = (studentBranches ?? []) as unknown as {
     user_id: string;
     branch_id: number | null;
+    division_id: number | null;
+    divisions: { name: string } | null;
     branches: { code: string; name: string } | null;
   }[];
 
@@ -117,6 +130,44 @@ export async function getAnalytics(): Promise<Analytics> {
     placementRate: computePlacementRate(entry.placed, entry.students),
   }));
 
+  // Division-wise results: the same counts broken down by the student's
+  // division inside their branch (e.g. IT-A stays distinct from IT-B).
+  const divisionMap = new Map<
+    string,
+    { branchCode: string; divisionName: string | null; students: number; applications: number; placed: number }
+  >();
+  for (const row of branchRows) {
+    const branchKey = row.branch_id === null ? "unassigned" : String(row.branch_id);
+    const divisionKey = `${branchKey}:${row.division_id === null ? "none" : row.division_id}`;
+    const entry =
+      divisionMap.get(divisionKey) ??
+      {
+        branchCode: row.branches?.code ?? "—",
+        divisionName: row.divisions?.name ?? null,
+        students: 0,
+        applications: 0,
+        placed: 0,
+      };
+    entry.students += 1;
+    entry.applications += applicationsByStudent.get(row.user_id) ?? 0;
+    if (placedByStudent.has(row.user_id)) entry.placed += 1;
+    divisionMap.set(divisionKey, entry);
+  }
+
+  const divisionStats = [...divisionMap.values()]
+    .map((entry) => ({
+      branch: entry.branchCode,
+      division: entry.divisionName,
+      label: entry.divisionName
+        ? `${entry.branchCode}-${entry.divisionName}`
+        : `${entry.branchCode} (no division)`,
+      students: entry.students,
+      applications: entry.applications,
+      placed: entry.placed,
+      placementRate: computePlacementRate(entry.placed, entry.students),
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+
   return {
     activeStudents: activeStudentCount,
     activeRecruiters: activeRecruiters ?? 0,
@@ -127,6 +178,7 @@ export async function getAnalytics(): Promise<Analytics> {
     placedStudents: placedStudentIds.size,
     placementRate,
     branchStats,
+    divisionStats,
   };
 }
 

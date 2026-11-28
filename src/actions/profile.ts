@@ -33,7 +33,7 @@ export async function updateStudentProfileAction(
       fieldErrors: fieldErrorsFromZod(parsed.error),
     };
   }
-  const { fullName, rollNo, branchId, cgpa, graduationYear, tenthPct, twelfthPct, phone } =
+  const { fullName, rollNo, branchId, divisionId, cgpa, graduationYear, tenthPct, twelfthPct, phone } =
     parsed.data;
 
   const supabase = await createClient();
@@ -46,6 +46,7 @@ export async function updateStudentProfileAction(
   const { error } = await supabase.from("student_profiles").update({
     roll_no: rollNo ?? null,
     branch_id: branchId ?? null,
+    division_id: divisionId ?? null,
     cgpa: cgpa ?? null,
     graduation_year: graduationYear ?? null,
     tenth_pct: tenthPct ?? null,

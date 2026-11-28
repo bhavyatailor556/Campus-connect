@@ -99,10 +99,9 @@ export default async function RecruiterApplicantsPage({
                       </TableCell>
                       <TableCell>
                         {applicant.student?.student_profiles?.branches
-                          ? applicant.student.student_profiles.branches.code ===
-                            applicant.student.student_profiles.branches.name
-                            ? applicant.student.student_profiles.branches.name
-                            : `${applicant.student.student_profiles.branches.code} — ${applicant.student.student_profiles.branches.name}`
+                          ? `${applicant.student.student_profiles.branches.code}-${
+                              applicant.student.student_profiles.divisions?.name ?? "?"
+                            }`
                           : "—"}
                       </TableCell>
                       <TableCell>{applicant.student?.student_profiles?.cgpa ?? "—"}</TableCell>

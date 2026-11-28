@@ -42,7 +42,7 @@ export async function signUpAction(
     };
   }
 
-  const { email, password, fullName, role, branchId } = parsed.data;
+  const { email, password, fullName, role, branchId, divisionId } = parsed.data;
   const supabase = await createClient();
   const origin = (await headers()).get("origin") ?? "http://localhost:3000";
 
@@ -56,6 +56,7 @@ export async function signUpAction(
         role,
         full_name: fullName,
         ...(branchId !== undefined ? { branch_id: branchId } : {}),
+        ...(divisionId !== undefined ? { division_id: divisionId } : {}),
       },
       emailRedirectTo: `${origin}/auth/confirm`,
     },

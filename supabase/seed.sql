@@ -1,35 +1,39 @@
 -- CampusConnect seed data.
 --
--- Run ONCE against the hosted Supabase project (SQL Editor) after migrations.
--- It is idempotent: re-running inserts nothing new.
+-- Run ONCE against the hosted Supabase project (SQL Editor) after migrations
+-- — and re-run after any new migration that adds reference data (e.g. 0008).
+-- Everything here is idempotent: re-running changes nothing that already
+-- matches, and never deletes existing data.
 --
--- NOTE: the official TCET branch list has not been supplied by the owner.
--- The single value below was explicitly approved ("IT") and is clearly marked
--- so it can be replaced with the authoritative list. Do NOT treat it as the
--- official college catalogue until the owner confirms it.
+-- Approved branch/division structure (owner, 2026-11-29): four branches,
+-- each with exactly four divisions A-D — 16 combinations total. CE is
+-- displayed simply as "CE".
 --
 -- Skills are intentionally NOT seeded: skills are custom, typed by students
 -- and recruiters at runtime (find_or_create_skills(), migration 0003).
 
 -- ============================================================================
--- BRANCH LIST — EDITABLE TEMPLATE (owner-approved values go here)
--- Add one line per branch: (code, name). The code must be unique.
+-- BRANCHES — owner-approved structure
 -- ============================================================================
 insert into public.branches (code, name)
-values ('IT', 'IT')
-on conflict (code) do nothing;
--- ============================================================================
--- End of branch list. Example rows for when the owner supplies the official
--- list (remove the leading "-- " and edit):
--- insert into public.branches (code, name) values
---   ('CSE', 'Computer Science and Engineering'),
---   ('IT',  'Information Technology'),
---   ('EXTC','Electronics and Telecommunication')
--- on conflict (code) do nothing;
--- ============================================================================
+values
+  ('IT',   'Information Technology'),
+  ('AIDS', 'Artificial Intelligence and Data Science'),
+  ('AIML', 'Artificial Intelligence and Machine Learning'),
+  ('CE',   'CE')
+on conflict (code) do update set name = excluded.name;
+-- The upsert preserves the existing IT branch id (and every student
+-- relationship attached to it) while normalizing its display name.
 
--- No users, no companies, no jobs: everything else is created through the app
--- with fictitious demo data during testing.
+-- ============================================================================
+-- DIVISIONS — A, B, C, D for each branch above (16 rows total)
+-- ============================================================================
+insert into public.divisions (branch_id, name)
+select b.id, d.name
+from public.branches b
+cross join unnest (array['A', 'B', 'C', 'D']) as d (name)
+where b.code in ('IT', 'AIDS', 'AIML', 'CE')
+on conflict (branch_id, name) do nothing;
 
 -- ============================================================================
 -- FIRST ADMIN — MANUAL STEP (run in the Supabase SQL Editor after the owner

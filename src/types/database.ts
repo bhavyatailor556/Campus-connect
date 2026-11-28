@@ -68,11 +68,26 @@ export type Database = {
         Update: { code?: string; name?: string };
         Relationships: [];
       };
+      divisions: {
+        Row: { id: number; branch_id: number; name: string };
+        Insert: { branch_id: number; name: string };
+        Update: { branch_id?: number; name?: string };
+        Relationships: [
+          {
+            foreignKeyName: "divisions_branch_id_fkey";
+            columns: ["branch_id"];
+            isOneToOne: false;
+            referencedRelation: "branches";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       student_profiles: {
         Row: {
           user_id: string;
           roll_no: string | null;
           branch_id: number | null;
+          division_id: number | null;
           cgpa: number | null;
           graduation_year: number | null;
           tenth_pct: number | null;
@@ -83,6 +98,7 @@ export type Database = {
           user_id: string;
           roll_no?: string | null;
           branch_id?: number | null;
+          division_id?: number | null;
           cgpa?: number | null;
           graduation_year?: number | null;
           tenth_pct?: number | null;
@@ -93,6 +109,7 @@ export type Database = {
           user_id?: string;
           roll_no?: string | null;
           branch_id?: number | null;
+          division_id?: number | null;
           cgpa?: number | null;
           graduation_year?: number | null;
           tenth_pct?: number | null;
@@ -113,6 +130,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "branches";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "student_profiles_branch_division_fkey";
+            columns: ["branch_id", "division_id"];
+            isOneToOne: false;
+            referencedRelation: "divisions";
+            referencedColumns: ["branch_id", "id"];
           },
         ];
       };

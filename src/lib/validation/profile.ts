@@ -26,6 +26,14 @@ export const studentProfileSchema = z.object({
     emptyToUndefined,
     z.coerce.number().int("Choose a valid branch.").positive("Choose a valid branch.").optional(),
   ),
+  divisionId: z.preprocess(
+    emptyToUndefined,
+    z.coerce
+      .number("Choose a valid division.")
+      .int("Choose a valid division.")
+      .positive("Choose a valid division.")
+      .optional(),
+  ),
   cgpa: z.preprocess(
     emptyToUndefined,
     z.coerce

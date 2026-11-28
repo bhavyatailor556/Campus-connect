@@ -74,6 +74,8 @@ export default async function RecruiterInterviewPage({
                     : `${studentProfile.branches.code} — ${studentProfile.branches.name}`
                   : "—"}
               </dd>
+              <dt className="text-muted-foreground">Division</dt>
+              <dd>{studentProfile?.divisions?.name ?? "—"}</dd>
               <dt className="text-muted-foreground">CGPA</dt>
               <dd>{studentProfile?.cgpa ?? "—"}</dd>
               <dt className="text-muted-foreground">Graduation year</dt>

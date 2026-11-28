@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import type { Tables } from "@/types/database";
+import type { BranchOption, DivisionOption } from "@/lib/branch-divisions";
 
 /**
  * Shared read helpers. All queries run through the server client, so Row
@@ -44,17 +45,16 @@ export async function getRecruiterProfileData(userId: string): Promise<Recruiter
     .single();
   if (error) throw new Error(error.message);
 
-  const row = data as unknown as {
+  const { recruiter_profiles: recruiterProfile, ...profile } = data as unknown as {
     recruiter_profiles:
       | (Tables<"recruiter_profiles">["Row"] & { companies: Tables<"companies">["Row"] | null })
       | null;
   } & Tables<"profiles">["Row"];
 
-  const { recruiter_profiles: rp, ...profile } = row;
   return {
     profile,
-    recruiterProfile: rp ?? null,
-    company: rp?.companies ?? null,
+    recruiterProfile: recruiterProfile ?? null,
+    company: recruiterProfile?.companies ?? null,
   };
 }
 
@@ -98,13 +98,28 @@ export async function getStudentCertifications(
   return data ?? [];
 }
 
-export type BranchOption = { id: number; code: string; name: string };
+export type { BranchOption, DivisionOption } from "@/lib/branch-divisions";
+export { divisionsForBranch } from "@/lib/branch-divisions";
 
 export async function getBranches(): Promise<BranchOption[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.from("branches").select("id, code, name").order("code");
   if (error) throw new Error(error.message);
   return data ?? [];
+}
+
+export async function getDivisions(): Promise<DivisionOption[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("divisions")
+    .select("id, branch_id, name")
+    .order("name");
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    branchId: row.branch_id,
+    name: row.name,
+  }));
 }
 
 /**
@@ -135,3 +150,4 @@ export async function getUnreadCount(userId: string): Promise<number> {
 }
 
 export type { SupabaseServerClient };
+

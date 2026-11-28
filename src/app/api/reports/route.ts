@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { checkRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { toCsv } from "@/lib/analytics";
+import { getAnalytics, toCsv } from "@/lib/analytics";
 
 /**
  * Admin-only CSV export. Authorization is checked here (the proxy 401 only
@@ -16,14 +16,15 @@ export async function GET(request: NextRequest) {
   }
 
   const { searchParams } = new URL(request.url);
-  const type = searchParams.get("type") === "placement" ? "placement" : "applications";
+  const typeParam = searchParams.get("type");
+  const type =
+    typeParam === "placement" || typeParam === "divisions" ? typeParam : "applications";
 
-  const supabase = await createClient();
   let csv: string;
   let filename: string;
 
   if (type === "placement") {
-    const { analytics } = await loadPlacementRows(supabase);
+    const analytics = await getAnalytics();
     csv = toCsv(
       ["branch", "students", "applications", "placed", "placement_rate_pct"],
       analytics.branchStats.map((row) => [
@@ -35,8 +36,22 @@ export async function GET(request: NextRequest) {
       ]),
     );
     filename = "placement-by-branch.csv";
+  } else if (type === "divisions") {
+    const analytics = await getAnalytics();
+    csv = toCsv(
+      ["branch", "division", "students", "applications", "placed", "placement_rate_pct"],
+      analytics.divisionStats.map((row) => [
+        row.branch,
+        row.division ?? "",
+        row.students,
+        row.applications,
+        row.placed,
+        row.placementRate ?? "",
+      ]),
+    );
+    filename = "placement-by-division.csv";
   } else {
-    const rows = await loadApplicationRows(supabase);
+    const rows = await loadApplicationRows(await createClient());
     csv = toCsv(
       [
         "application_id",
@@ -110,10 +125,3 @@ async function loadApplicationRows(supabase: Awaited<ReturnType<typeof createCli
   });
 }
 
-async function loadPlacementRows(supabase: Awaited<ReturnType<typeof createClient>>) {
-  const { getAnalytics } = await import("@/lib/analytics");
-  // getAnalytics creates its own client; call it for consistency.
-  const analytics = await getAnalytics();
-  void supabase;
-  return { analytics };
-}

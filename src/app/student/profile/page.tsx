@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { requireRole } from "@/lib/auth";
 import {
   getBranches,
+  getDivisions,
   getStudentCertifications,
   getStudentProfileData,
   getStudentResumes,
@@ -36,11 +37,12 @@ export default async function StudentProfilePage() {
     );
   }
 
-  const { profile, studentProfile, skills, resumes, certifications, branches } = data;
+  const { profile, studentProfile, skills, resumes, certifications, branches, divisions } = data;
   const values: StudentProfileFormValues = {
     fullName: profile.full_name,
     rollNo: studentProfile?.roll_no ?? "",
     branchId: studentProfile?.branch_id ?? null,
+    divisionId: studentProfile?.division_id ?? null,
     cgpa: studentProfile?.cgpa != null ? String(studentProfile.cgpa) : "",
     graduationYear:
       studentProfile?.graduation_year != null ? String(studentProfile.graduation_year) : "",
@@ -56,7 +58,7 @@ export default async function StudentProfilePage() {
         description="Your academic details and skills decide which jobs you can apply to."
       />
       <div className="grid gap-6">
-        <StudentProfileForm values={values} branches={branches} />
+        <StudentProfileForm values={values} branches={branches} divisions={divisions} />
         <SkillsEditor initialSkills={skills} />
         <ResumeManager resumes={resumes} />
         <CertificationsManager certifications={certifications} />
@@ -66,12 +68,13 @@ export default async function StudentProfilePage() {
 }
 
 async function loadProfileData(userId: string) {
-  const [profileData, skills, resumes, certifications, branches] = await Promise.all([
+  const [profileData, skills, resumes, certifications, branches, divisions] = await Promise.all([
     getStudentProfileData(userId),
     getStudentSkills(userId),
     getStudentResumes(userId),
     getStudentCertifications(userId),
     getBranches(),
+    getDivisions(),
   ]);
-  return { ...profileData, skills, resumes, certifications, branches };
+  return { ...profileData, skills, resumes, certifications, branches, divisions };
 }

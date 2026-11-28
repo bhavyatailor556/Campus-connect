@@ -37,6 +37,14 @@ export const registerSchema = z
         .positive("Choose a valid branch.")
         .optional(),
     ),
+    divisionId: z.preprocess(
+      emptyToUndefined,
+      z.coerce
+        .number("Choose a valid division.")
+        .int("Choose a valid division.")
+        .positive("Choose a valid division.")
+        .optional(),
+    ),
   })
   .refine((v) => v.password === v.confirmPassword, {
     path: ["confirmPassword"],
@@ -45,6 +53,10 @@ export const registerSchema = z
   .refine((v) => v.role !== "student" || v.branchId !== undefined, {
     path: ["branchId"],
     message: "Students must choose a branch.",
+  })
+  .refine((v) => v.role !== "student" || v.divisionId !== undefined, {
+    path: ["divisionId"],
+    message: "Students must choose a division.",
   });
 
 export type LoginInput = z.infer<typeof loginSchema>;

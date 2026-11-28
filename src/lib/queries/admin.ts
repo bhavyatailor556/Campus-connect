@@ -15,7 +15,14 @@ export type AdminUserRow = {
   is_active: boolean;
   email_opt_in: boolean;
   created_at: string;
-  student_profiles: { roll_no: string | null; cgpa: number | null; branches: { code: string; name: string } | null } | null;
+  student_profiles: {
+    branch_id: number | null;
+    division_id: number | null;
+    roll_no: string | null;
+    cgpa: number | null;
+    branches: { code: string; name: string } | null;
+    divisions: { name: string } | null;
+  } | null;
   recruiter_profiles: { designation: string | null; companies: { name: string } | null } | null;
 };
 
@@ -24,7 +31,7 @@ export async function getAllUsers(roleFilter?: string): Promise<AdminUserRow[]> 
   let query = supabase
     .from("profiles")
     .select(
-      "id, full_name, email, role, is_active, email_opt_in, created_at, student_profiles(roll_no, cgpa, branches(code, name)), recruiter_profiles(designation, companies(name))",
+      "id, full_name, email, role, is_active, email_opt_in, created_at, student_profiles(branch_id, division_id, roll_no, cgpa, branches(code, name), divisions(name)), recruiter_profiles(designation, companies(name))",
     )
     .order("created_at", { ascending: false });
   if (roleFilter === "student" || roleFilter === "recruiter" || roleFilter === "admin") {

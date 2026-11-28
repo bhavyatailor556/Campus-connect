@@ -61,11 +61,17 @@ async function register(page: Page, role: "student" | "recruiter") {
   if (role === "recruiter") {
     await page.getByRole("radio", { name: "Recruiter" }).check();
   } else {
-    // Students choose a branch; the seeded list must contain at least one.
+    // Students choose a branch AND division; the seeded structure must
+    // contain at least one branch with its A-D divisions.
     await page.getByLabel("Branch").click();
     const options = page.getByRole("option");
     await expect(options.first()).toBeVisible();
     await options.first().click();
+
+    await page.getByLabel("Division").click();
+    const divisions = page.getByRole("option");
+    await expect(divisions.first()).toBeVisible();
+    await divisions.first().click();
   }
 
   await page.getByRole("button", { name: "Create account" }).click();

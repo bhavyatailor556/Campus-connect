@@ -46,6 +46,7 @@ export type ApplicantRow = {
       roll_no: string | null;
       cgpa: number | null;
       branches: { code: string; name: string } | null;
+      divisions: { name: string } | null;
     } | null;
   } | null;
   resumes: { id: number; original_name: string; storage_path: string } | null;
@@ -59,7 +60,7 @@ export async function getApplicantsForJob(jobId: number): Promise<ApplicantRow[]
       `id, status, applied_at, updated_at, resume_id,
        student:profiles!applications_student_id_fkey(
          id, full_name, email,
-         student_profiles(roll_no, cgpa, branches(code, name))
+         student_profiles(roll_no, cgpa, branches(code, name), divisions(name))
        ),
        resumes(id, original_name, storage_path)`,
     )
@@ -84,6 +85,7 @@ export type ApplicantDetail = {
       twelfth_pct: number | null;
       phone: string | null;
       branches: { code: string; name: string } | null;
+      divisions: { name: string } | null;
     } | null;
   } | null;
   skills: string[];
@@ -110,7 +112,7 @@ export async function getApplicantDetail(applicationId: number): Promise<Applica
   const { data: studentRow } = await supabase
     .from("profiles")
     .select(
-      "id, full_name, email, student_profiles(roll_no, cgpa, graduation_year, tenth_pct, twelfth_pct, phone, branches(code, name)), student_skills(skills(name))",
+      "id, full_name, email, student_profiles(roll_no, cgpa, graduation_year, tenth_pct, twelfth_pct, phone, branches(code, name), divisions(name)), student_skills(skills(name))",
     )
     .eq("id", application.student_id)
     .single();

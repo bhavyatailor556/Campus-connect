@@ -53,6 +53,12 @@ export default async function AdminAnalyticsPage() {
         >
           Applications CSV
         </a>
+        <a
+          href="/api/reports?type=divisions"
+          className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted"
+        >
+          Division CSV
+        </a>
       </PageHeader>
 
       {loadError ? <ErrorState message={loadError} /> : null}
@@ -85,6 +91,49 @@ export default async function AdminAnalyticsPage() {
                       {analytics.branchStats.map((row) => (
                         <TableRow key={row.branch}>
                           <TableCell className="font-medium">{row.branch}</TableCell>
+                          <TableCell>{row.students}</TableCell>
+                          <TableCell>{row.applications}</TableCell>
+                          <TableCell>{row.placed}</TableCell>
+                          <TableCell>
+                            {row.placementRate === null ? "—" : `${row.placementRate}%`}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Division-wise results</CardTitle>
+              <CardDescription>
+                Students, applications and placed students per branch-division (e.g. IT-A, IT-B).
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {analytics.divisionStats.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No student data by division yet.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Branch</TableHead>
+                        <TableHead>Division</TableHead>
+                        <TableHead>Students</TableHead>
+                        <TableHead>Applications</TableHead>
+                        <TableHead>Placed</TableHead>
+                        <TableHead>Placement rate</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {analytics.divisionStats.map((row) => (
+                        <TableRow key={row.label}>
+                          <TableCell className="font-medium">{row.branch}</TableCell>
+                          <TableCell>{row.division ?? "—"}</TableCell>
                           <TableCell>{row.students}</TableCell>
                           <TableCell>{row.applications}</TableCell>
                           <TableCell>{row.placed}</TableCell>

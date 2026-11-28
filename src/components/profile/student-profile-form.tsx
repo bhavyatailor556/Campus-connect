@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { updateStudentProfileAction } from "@/actions/profile";
 import type { FormResult } from "@/actions/types";
 import { SubmitButton } from "@/components/auth/login-form";
@@ -22,12 +22,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "@/components/shared/toast";
-import type { BranchOption } from "@/lib/queries/profiles";
+import {
+  divisionsForBranch,
+  type BranchOption,
+  type DivisionOption,
+} from "@/lib/branch-divisions";
 
 export type StudentProfileFormValues = {
   fullName: string;
   rollNo: string;
   branchId: number | null;
+  divisionId: number | null;
   cgpa: string;
   graduationYear: string;
   tenthPct: string;
@@ -47,9 +52,11 @@ function FieldError({ messages }: { messages?: string[] }) {
 export function StudentProfileForm({
   values,
   branches,
+  divisions,
 }: {
   values: StudentProfileFormValues;
   branches: BranchOption[];
+  divisions: DivisionOption[];
 }) {
   const [state, formAction] = useActionState<FormResult | null, FormData>(
     updateStudentProfileAction,
@@ -57,6 +64,9 @@ export function StudentProfileForm({
   );
   const router = useRouter();
   const fieldErrors = state && !state.ok ? state.fieldErrors : undefined;
+  const [branchId, setBranchId] = useState<number | null>(values.branchId);
+  const [divisionId, setDivisionId] = useState<number | null>(values.divisionId);
+  const divisionOptions = divisionsForBranch(divisions, branchId);
 
   useEffect(() => {
     if (state?.ok) {
@@ -88,7 +98,16 @@ export function StudentProfileForm({
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="branchId">Branch</Label>
-              <Select name="branchId" defaultValue={values.branchId ? String(values.branchId) : ""}>
+              <Select
+                name="branchId"
+                value={branchId !== null ? String(branchId) : ""}
+                onValueChange={(value) => {
+                  const id = value === "" ? null : Number(value);
+                  setBranchId(id);
+                  // Reset the division: it may not belong to the new branch.
+                  setDivisionId(null);
+                }}
+              >
                 <SelectTrigger id="branchId" className="w-full">
                   <SelectValue placeholder="Choose your branch" />
                 </SelectTrigger>
@@ -101,6 +120,26 @@ export function StudentProfileForm({
                 </SelectContent>
               </Select>
               <FieldError messages={fieldErrors?.branchId} />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="divisionId">Division</Label>
+              <Select
+                name="divisionId"
+                value={divisionId !== null ? String(divisionId) : ""}
+                onValueChange={(value) => setDivisionId(Number(value))}
+              >
+                <SelectTrigger id="divisionId" className="w-full">
+                  <SelectValue placeholder="Choose your division" />
+                </SelectTrigger>
+                <SelectContent>
+                  {divisionOptions.map((division) => (
+                    <SelectItem key={division.id} value={String(division.id)}>
+                      Division {division.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FieldError messages={fieldErrors?.divisionId} />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="cgpa">CGPA (0–10)</Label>

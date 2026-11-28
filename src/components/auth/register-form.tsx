@@ -7,6 +7,7 @@ import { signUpAction } from "@/actions/auth";
 import type { FormResult } from "@/actions/types";
 import { SubmitButton } from "@/components/auth/login-form";
 import { ErrorState } from "@/components/shared/data-state";
+import { divisionsForBranch, type DivisionOption } from "@/lib/branch-divisions";
 import {
   Card,
   CardContent,
@@ -29,6 +30,7 @@ export type BranchOption = { id: number; code: string; name: string };
 
 type RegisterFormProps = {
   branches: BranchOption[];
+  divisions: DivisionOption[];
   /** True when the branch list could not be loaded from the database. */
   branchesUnavailable: boolean;
 };
@@ -45,11 +47,15 @@ function FieldError({ messages }: { messages?: string[] }) {
 /**
  * Public registration: student or recruiter only — an admin option is never
  * offered (and the sign-up trigger rejects any attempt server-side).
- * Students choose their branch here; recruiters do not send one.
+ * Students choose their branch AND division here; recruiters do not. The
+ * division dropdown lists only divisions of the selected branch and resets
+ * when the branch changes.
  */
-export function RegisterForm({ branches, branchesUnavailable }: RegisterFormProps) {
+export function RegisterForm({ branches, divisions, branchesUnavailable }: RegisterFormProps) {
   const [state, formAction] = useActionState<FormResult | null, FormData>(signUpAction, null);
   const [role, setRole] = useState<"student" | "recruiter">("student");
+  const [branchId, setBranchId] = useState<number | null>(null);
+  const [divisionId, setDivisionId] = useState<number | null>(null);
   const router = useRouter();
   const fieldErrors = state && !state.ok ? state.fieldErrors : undefined;
 
@@ -58,6 +64,16 @@ export function RegisterForm({ branches, branchesUnavailable }: RegisterFormProp
       router.push(state.redirectTo);
     }
   }, [state, router]);
+
+  const divisionOptions = divisionsForBranch(divisions, branchId);
+
+  function selectBranch(value: string) {
+    const id = value === "" ? null : Number(value);
+    setBranchId(id);
+    // Reset the division whenever the branch changes: the previous division
+    // may not belong to the new branch.
+    setDivisionId(null);
+  }
 
   return (
     <Card>
@@ -158,31 +174,69 @@ export function RegisterForm({ branches, branchesUnavailable }: RegisterFormProp
           </div>
 
           {role === "student" ? (
-            <div className="grid gap-1.5">
-              <Label htmlFor="branchId">Branch</Label>
-              <Select name="branchId" required>
-                <SelectTrigger
-                  id="branchId"
-                  className="w-full"
-                  aria-invalid={Boolean(fieldErrors?.branchId)}
+            <>
+              <div className="grid gap-1.5">
+                <Label htmlFor="branchId">Branch</Label>
+                <Select
+                  name="branchId"
+                  required
+                  value={branchId !== null ? String(branchId) : ""}
+                  onValueChange={selectBranch}
                 >
-                  <SelectValue placeholder="Choose your branch" />
-                </SelectTrigger>
-                <SelectContent>
-                  {branches.map((branch) => (
-                    <SelectItem key={branch.id} value={String(branch.id)}>
-                      {branch.code === branch.name ? branch.name : `${branch.code} — ${branch.name}`}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {branchesUnavailable ? (
-                <p role="alert" className="text-sm text-destructive">
-                  The branch list could not be loaded. Please try again later.
+                  <SelectTrigger
+                    id="branchId"
+                    className="w-full"
+                    aria-invalid={Boolean(fieldErrors?.branchId)}
+                  >
+                    <SelectValue placeholder="Choose your branch" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {branches.map((branch) => (
+                      <SelectItem key={branch.id} value={String(branch.id)}>
+                        {branch.code === branch.name ? branch.name : `${branch.code} — ${branch.name}`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {branchesUnavailable ? (
+                  <p role="alert" className="text-sm text-destructive">
+                    The branch list could not be loaded. Please try again later.
+                  </p>
+                ) : null}
+                <FieldError messages={fieldErrors?.branchId} />
+              </div>
+
+              <div className="grid gap-1.5">
+                <Label htmlFor="divisionId">Division</Label>
+                <Select
+                  name="divisionId"
+                  required
+                  disabled={divisionOptions.length === 0}
+                  value={divisionId !== null ? String(divisionId) : ""}
+                  onValueChange={(value) => setDivisionId(Number(value))}
+                >
+                  <SelectTrigger
+                    id="divisionId"
+                    className="w-full"
+                    aria-invalid={Boolean(fieldErrors?.divisionId)}
+                  >
+                    <SelectValue placeholder="Choose your division" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {divisionOptions.map((division) => (
+                      <SelectItem key={division.id} value={String(division.id)}>
+                        Division {division.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  Divisions belong to the selected branch — the list updates when the branch
+                  changes.
                 </p>
-              ) : null}
-              <FieldError messages={fieldErrors?.branchId} />
-            </div>
+                <FieldError messages={fieldErrors?.divisionId} />
+              </div>
+            </>
           ) : null}
 
           {state && !state.ok && state.message && state.fieldErrors ? (
