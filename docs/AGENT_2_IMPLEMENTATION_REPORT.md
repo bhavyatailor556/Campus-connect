@@ -111,6 +111,14 @@ All local on `main`. **Nothing pushed, nothing deployed, no hosted-database chan
 - `profiles.email` is copied at sign-up and not re-synced when the auth email changes.
 - E2E specs for database flows are written but unexecuted until the owner environment exists; runtime RLS/trigger/storage/realtime behaviour is therefore verified at code level only.
 
+## 9b. RLS recursion repair (owner-approved application, 2026-11-28)
+
+After first use, sign-in failed post-password-check with `42P17: infinite recursion detected in policy for relation "applications"`. Root cause: `jobs_select_role_scoped` (student branch) read `applications` while `applications_select_own_job_owner_or_admin` (owner branch) read `jobs` — a mutual cycle with RLS applied on both; satellite policies reading those tables made it reachable for every role, including the admin profile lookup.
+
+**Fix — `0007_rls_recursion_fix.sql` (applied to the hosted project with explicit owner approval via `db push --remote --yes`):** two SECURITY DEFINER helpers (`cc_student_applied_to_job(job)`, `cc_caller_owns_application_job(application)`) replace the two cross-table reads; both policies recreated with identical predicates. Each helper answers one boolean about the caller's own relationship (definer = table owner → no RLS re-entry), fixed `search_path = ''`, `EXECUTE` granted to `authenticated` only. RLS stays enabled on all 18 tables; nothing else changed. Also integrated the debugging-session fixes: `0006_branches_authenticated_read.sql` (grants `branches` SELECT to `authenticated` — policy permitted it, the grant was missing) and sign-in profile-lookup error logging.
+
+**Verification:** lint/typecheck clean, 59/59 unit tests, build pass, all 8 SQL files parse, structural consistency holds (18 tables/RLS/48 policies), remote migration history shows 0001–0007 applied and nothing pending. **Role sign-in verification (admin/student/recruiter dashboards) is performed by the owner in the browser** — CLI has no role-scoped SQL path.
+
 ## 9a. Post-audit corrections (owner-approved, 2026-11-28)
 
 A final read-only audit at `e0a58e5` produced findings the owner approved for correction (all made **before** the first `db push`, so migration history stays clean):
