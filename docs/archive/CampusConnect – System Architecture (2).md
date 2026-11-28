@@ -1,3 +1,5 @@
+> **SUPERSEDED — NOT AN ACTIVE SPECIFICATION (November 28, 2026).** This early proposal described a round-by-round 20-table hiring model that was not approved. The approved project specification is the 18-table, five-status design in [`docs/CampusConnect-System-Architecture.md`](../CampusConnect-System-Architecture.md). This file is kept for reference only; do not implement anything from it.
+
 # CampusConnect – System Architecture
 
 Nov 27, 2026 · @Bhavya
