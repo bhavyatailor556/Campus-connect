@@ -1,0 +1,116 @@
+"use server";
+
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { loginSchema, registerSchema } from "@/lib/validation";
+import { getDashboardPath, type Role } from "@/types/app";
+import { fieldErrorsFromZod, type FormResult } from "./types";
+
+/**
+ * Authentication Server Actions. They validate with Zod, use the server
+ * client (cookie session) and return structured FormResults. The proxy and
+ * RLS stay the other layers of defense; these actions never trust client
+ * input (roles, branch) — the sign-up trigger re-checks everything.
+ */
+
+function friendlyAuthError(message: string): string {
+  const m = message.toLowerCase();
+  if (m.includes("invalid login credentials")) return "Invalid email or password.";
+  if (m.includes("email not confirmed")) return "Please confirm your email address first (check your inbox).";
+  if (m.includes("already registered")) return "An account with this email already exists. Try signing in instead.";
+  if (m.includes("rate limit")) return "Too many attempts. Please wait a moment and try again.";
+  if (m.includes("signup requires a valid password")) return "Please choose a stronger password.";
+  return message; // surface Supabase's message otherwise (no secrets involved)
+}
+
+export async function signUpAction(
+  _prev: FormResult | null,
+  formData: FormData,
+): Promise<FormResult> {
+  const parsed = registerSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: "Please fix the highlighted fields.",
+      fieldErrors: fieldErrorsFromZod(parsed.error),
+    };
+  }
+
+  const { email, password, fullName, role, branchId } = parsed.data;
+  const supabase = await createClient();
+  const origin = (await headers()).get("origin") ?? "http://localhost:3000";
+
+  const { error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      // Consumed by the handle_new_user trigger (student/recruiter only,
+      // optional branch for students). Admin is never accepted here.
+      data: {
+        role,
+        full_name: fullName,
+        ...(branchId !== undefined ? { branch_id: branchId } : {}),
+      },
+      emailRedirectTo: `${origin}/auth/confirm`,
+    },
+  });
+
+  if (error) {
+    return { ok: false, message: friendlyAuthError(error.message) };
+  }
+
+  return {
+    ok: true,
+    redirectTo: "/login?registered=1",
+    message: "Account created. Check your email to confirm your address before signing in.",
+  };
+}
+
+export async function signInAction(
+  _prev: FormResult | null,
+  formData: FormData,
+): Promise<FormResult> {
+  const parsed = loginSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: "Please fix the highlighted fields.",
+      fieldErrors: fieldErrorsFromZod(parsed.error),
+    };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
+  if (error) {
+    return { ok: false, message: friendlyAuthError(error.message) };
+  }
+
+  // The dashboard target always comes from the database role, never from
+  // client input. Disabled accounts are rejected here as well as by the proxy.
+  const userId = data.user?.id;
+  if (!userId) {
+    return { ok: false, message: "Sign-in did not return a user. Please try again." };
+  }
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role, is_active")
+    .eq("id", userId)
+    .single();
+
+  if (!profile) {
+    return { ok: false, message: "Account setup is incomplete. Please contact the placement cell." };
+  }
+  if (!profile.is_active) {
+    return { ok: false, message: "Your account is disabled. Please contact the placement cell." };
+  }
+
+  redirect(getDashboardPath(profile.role as Role));
+}
+
+export async function signOutAction(): Promise<void> {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  redirect("/login");
+}
