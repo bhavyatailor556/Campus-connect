@@ -13,14 +13,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/shared/toast";
 
 type CompanyFormProps = {
   fullName: string;
-  emailOptIn: boolean;
   designation: string;
   phone: string;
   company: { name: string; website: string; description: string } | null;
@@ -38,7 +36,6 @@ function FieldError({ messages }: { messages?: string[] }) {
 /** Recruiter contact details + company profile (create or edit). */
 export function CompanyForm({
   fullName,
-  emailOptIn,
   designation,
   phone,
   company,
@@ -86,12 +83,6 @@ export function CompanyForm({
                 <Label htmlFor="phone">Phone</Label>
                 <Input id="phone" name="phone" type="tel" defaultValue={phone} />
                 <FieldError messages={contactFieldErrors?.phone} />
-              </div>
-              <div className="flex items-center gap-2 pt-6">
-                <Checkbox id="emailOptIn" name="emailOptIn" defaultChecked={emailOptIn} />
-                <Label htmlFor="emailOptIn" className="font-normal">
-                  Email me job approval updates
-                </Label>
               </div>
             </div>
             <div>

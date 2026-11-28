@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { checkRole } from "@/lib/auth";
-import { emptyToUndefined, skillNamesSchema, studentProfileSchema, recruiterProfileSchema } from "@/lib/validation";
+import { skillNamesSchema, studentProfileSchema, recruiterProfileSchema } from "@/lib/validation";
 import { getStudentSkills } from "@/lib/queries/profiles";
 import { fieldErrorsFromZod, type FormResult } from "./types";
 
@@ -16,7 +16,6 @@ import { fieldErrorsFromZod, type FormResult } from "./types";
 const studentProfileFormSchema = z.object({
   ...studentProfileSchema.shape,
   fullName: z.string().trim().min(2, "Full name is required.").max(80, "Full name is too long."),
-  emailOptIn: z.preprocess(emptyToUndefined, z.coerce.boolean().optional()),
 });
 
 export async function updateStudentProfileAction(
@@ -34,13 +33,13 @@ export async function updateStudentProfileAction(
       fieldErrors: fieldErrorsFromZod(parsed.error),
     };
   }
-  const { fullName, emailOptIn, rollNo, branchId, cgpa, graduationYear, tenthPct, twelfthPct, phone } =
+  const { fullName, rollNo, branchId, cgpa, graduationYear, tenthPct, twelfthPct, phone } =
     parsed.data;
 
   const supabase = await createClient();
   const { error: profilesError } = await supabase
     .from("profiles")
-    .update({ full_name: fullName, email_opt_in: emailOptIn ?? false })
+    .update({ full_name: fullName })
     .eq("id", auth.user.id);
   if (profilesError) return { ok: false, message: profilesError.message };
 
@@ -61,7 +60,6 @@ export async function updateStudentProfileAction(
 const recruiterProfileFormSchema = z.object({
   ...recruiterProfileSchema.shape,
   fullName: z.string().trim().min(2, "Full name is required.").max(80, "Full name is too long."),
-  emailOptIn: z.preprocess(emptyToUndefined, z.coerce.boolean().optional()),
 });
 
 export async function updateRecruiterProfileAction(
@@ -79,12 +77,12 @@ export async function updateRecruiterProfileAction(
       fieldErrors: fieldErrorsFromZod(parsed.error),
     };
   }
-  const { fullName, emailOptIn, designation, phone } = parsed.data;
+  const { fullName, designation, phone } = parsed.data;
 
   const supabase = await createClient();
   const { error: profilesError } = await supabase
     .from("profiles")
-    .update({ full_name: fullName, email_opt_in: emailOptIn ?? false })
+    .update({ full_name: fullName })
     .eq("id", auth.user.id);
   if (profilesError) return { ok: false, message: profilesError.message };
 

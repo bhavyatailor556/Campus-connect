@@ -26,7 +26,6 @@ export default async function RecruiterCompanyPage() {
       <PageHeader title="Company" description="Your contact details and company profile." />
       <CompanyForm
         fullName={profile.full_name}
-        emailOptIn={profile.email_opt_in}
         designation={recruiterProfile?.designation ?? ""}
         phone={recruiterProfile?.phone ?? ""}
         company={

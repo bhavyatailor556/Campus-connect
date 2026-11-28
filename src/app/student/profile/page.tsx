@@ -39,7 +39,6 @@ export default async function StudentProfilePage() {
   const { profile, studentProfile, skills, resumes, certifications, branches } = data;
   const values: StudentProfileFormValues = {
     fullName: profile.full_name,
-    emailOptIn: profile.email_opt_in,
     rollNo: studentProfile?.roll_no ?? "",
     branchId: studentProfile?.branch_id ?? null,
     cgpa: studentProfile?.cgpa != null ? String(studentProfile.cgpa) : "",

@@ -12,7 +12,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -27,7 +26,6 @@ import type { BranchOption } from "@/lib/queries/profiles";
 
 export type StudentProfileFormValues = {
   fullName: string;
-  emailOptIn: boolean;
   rollNo: string;
   branchId: number | null;
   cgpa: string;
@@ -135,18 +133,6 @@ export function StudentProfileForm({
               <Label htmlFor="twelfthPct">12th %</Label>
               <Input id="twelfthPct" name="twelfthPct" type="number" step="0.01" min="0" max="100" defaultValue={values.twelfthPct} />
               <FieldError messages={fieldErrors?.twelfthPct} />
-            </div>
-          </div>
-
-          <div className="flex items-start gap-2 rounded-md border p-3">
-            <Checkbox id="emailOptIn" name="emailOptIn" defaultChecked={values.emailOptIn} />
-            <div>
-              <Label htmlFor="emailOptIn" className="font-normal">
-                Email me about application and interview updates
-              </Label>
-              <p className="text-xs text-muted-foreground">
-                In-app notifications are always on; this controls emails only.
-              </p>
             </div>
           </div>
 
