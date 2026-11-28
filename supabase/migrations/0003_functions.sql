@@ -603,6 +603,66 @@ $$;
 revoke all on function public.admin_set_user_active(uuid, boolean) from public, anon;
 grant execute on function public.admin_set_user_active(uuid, boolean) to authenticated;
 
+-- ========================================================= company linking ==
+-- Associates the caller (active recruiter) with a company. `company_id` is
+-- not a writable column for client roles (audit F-2): linking is allowed only
+-- when the caller created the company or the company is unclaimed, so a
+-- recruiter can never take over another recruiter's company.
+create function public.link_recruiter_company(p_company_id bigint)
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_role    text;
+  v_active  boolean;
+  v_created_by uuid;
+  v_claimed boolean;
+begin
+  if auth.uid() is null then
+    raise exception 'CC003: you must be signed in';
+  end if;
+  select pr.role, pr.is_active into v_role, v_active
+    from public.profiles pr where pr.id = auth.uid();
+  if not found then
+    raise exception 'CC006: profile not found';
+  end if;
+  if not v_active then
+    raise exception 'CC004: your account is disabled';
+  end if;
+  if v_role <> 'recruiter' then
+    raise exception 'CC005: only recruiters manage companies';
+  end if;
+  if p_company_id is null or p_company_id <= 0 then
+    raise exception 'CC013: invalid company';
+  end if;
+
+  select c.created_by,
+         exists (
+           select 1 from public.recruiter_profiles rp
+           where rp.company_id = c.id
+         )
+    into v_created_by, v_claimed
+    from public.companies c
+    where c.id = p_company_id;
+  if not found then
+    raise exception 'CC006: company not found';
+  end if;
+  if v_created_by <> auth.uid() and v_claimed then
+    raise exception 'CC011: that company is already managed by another recruiter';
+  end if;
+
+  update public.recruiter_profiles rp
+    set company_id = p_company_id
+    where rp.user_id = auth.uid();
+end;
+$$;
+
+revoke all on function public.link_recruiter_company(bigint) from public, anon;
+grant execute on function public.link_recruiter_company(bigint) to authenticated;
+
 -- ==================================================================== skills =
 -- Custom skills: find-or-create with case/spacing normalisation. SECURITY
 -- INVOKER — the insert runs under the skills_insert_active_user RLS policy,

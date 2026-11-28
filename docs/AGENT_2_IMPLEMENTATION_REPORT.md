@@ -70,7 +70,7 @@ Migrations 0001–0005 + seed.sql are **written, syntax-verified (real PostgreSQ
 | `npm run lint` | PASS — 0 errors, 0 warnings |
 | `npm run typecheck` | PASS |
 | `npm test` (Vitest) | PASS — **59/59** across 6 files: nav config (7), validation incl. boundaries (31), email templates (6), CSV escaping + placement-rate helper (10), RPC error mapping (4), dispatcher with mocked admin client/Resend (3: happy path with idempotency keys, failure recording, no-claim-when-unconfigured) |
-| `npm run build` | PASS — 25 dynamic routes (all portals + both API routes) + 3 static public pages; proxy registered |
+| `npm run build` | PASS — 28 dynamic routes (all three portals, `/auth/confirm`, `/register`, both API routes) + 3 static pages; proxy registered |
 | `npx playwright test --list` | PASS — 6 specs listed |
 | Playwright **execution** | **NOT RUN** — browsers not installed (owner runs `npx playwright install chromium`); DB-dependent specs are skipped automatically without `.env.local`. Written specs: public smoke (landing/about/login, redirect + proxy 401 — runnable now once browsers are installed) and gated flows (registration admin-role absence) |
 | Dev-server smoke | PASS earlier in the phase sequence: `/` 200, `/about` 200, `/login` 200, `/register` 200 (graceful branch-unavailable state), `/auth/confirm` bad token → 302 `/login?error=confirm-failed`, open-redirect attempt sanitised, `/api/*` unauthenticated → proxy JSON 401 |
@@ -110,6 +110,19 @@ All local on `main`. **Nothing pushed, nothing deployed, no hosted-database chan
 - Password reset is not in the v1 route set; recovery links land on `/login?confirmed=1`.
 - `profiles.email` is copied at sign-up and not re-synced when the auth email changes.
 - E2E specs for database flows are written but unexecuted until the owner environment exists; runtime RLS/trigger/storage/realtime behaviour is therefore verified at code level only.
+
+## 9a. Post-audit corrections (owner-approved, 2026-11-28)
+
+A final read-only audit at `e0a58e5` produced findings the owner approved for correction (all made **before** the first `db push`, so migration history stays clean):
+
+- **F-1 (High)** — `job_criteria_guard` (0002) read `NEW` on DELETE, which raises *record "new" is not assigned yet* in PL/pgSQL and would have broken job-editing (criteria deletion). Now branches on `TG_OP`.
+- **F-2 (Medium)** — `company_id` removed from the `recruiter_profiles` INSERT/UPDATE column grants; company association now runs only through the new checked function `link_recruiter_company` (0003): the caller may link a company they created or an **unclaimed** company — nobody can take over another recruiter's company. `saveCompanyAction` uses the RPC.
+- **F-3 (Medium)** — `jobs_guard` now blocks admins from moving a **closed** job to any other status (reopen was not an approved transition).
+- **F-6 (Low)** — `JobForm` navigates in a success `useEffect` instead of during render.
+- **F-7 (Low)** — `job_branches`/`job_skills` student SELECT policies now also cover **applied** jobs (criteria stay visible after close/expiry, mirroring the `jobs` policy).
+- **F-9 (Info)** — route count corrected to 28 dynamic + 3 static.
+
+Deferred by owner decision: F-4 (friendly duplicate-resume message), F-5 (double notification on interview scheduling), F-8 (UUID pre-check in a storage policy cast). `src/types/database.ts` gained the `link_recruiter_company` entry to match the new DDL.
 
 ## 10. Demonstration readiness
 

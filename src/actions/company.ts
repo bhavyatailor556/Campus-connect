@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { checkRole } from "@/lib/auth";
 import { companySchema } from "@/lib/validation";
 import { getRecruiterProfileData } from "@/lib/queries/profiles";
+import { describeRpcError } from "./rpc-errors";
 import { fieldErrorsFromZod, type FormResult } from "./types";
 
 /**
@@ -56,12 +57,14 @@ export async function saveCompanyAction(
     return { ok: false, message: error.message };
   }
 
-  // Link the recruiter to the company they just created.
-  const { error: linkError } = await supabase
-    .from("recruiter_profiles")
-    .update({ company_id: created.id })
-    .eq("user_id", auth.user.id);
-  if (linkError) return { ok: false, message: linkError.message };
+  // Link the recruiter to the company they just created. Company association
+  // runs exclusively through the checked function: company_id is not a
+  // writable column for client roles, so nobody can claim another
+  // recruiter's company (audit F-2).
+  const { error: linkError } = await supabase.rpc("link_recruiter_company", {
+    p_company_id: created.id,
+  });
+  if (linkError) return { ok: false, message: describeRpcError(linkError) };
 
   revalidatePath("/recruiter/company");
   revalidatePath("/recruiter/jobs");

@@ -64,8 +64,11 @@ grant update (roll_no, branch_id, cgpa, graduation_year, tenth_pct, twelfth_pct,
   on public.student_profiles to authenticated;
 
 grant select on public.recruiter_profiles to authenticated;
-grant insert (user_id, company_id, designation, phone) on public.recruiter_profiles to authenticated;
-grant update (company_id, designation, phone) on public.recruiter_profiles to authenticated;
+-- company_id is deliberately NOT writable: association happens only through
+-- link_recruiter_company() (migration 0003), which blocks claiming another
+-- recruiter's company (audit F-2).
+grant insert (user_id, designation, phone) on public.recruiter_profiles to authenticated;
+grant update (designation, phone) on public.recruiter_profiles to authenticated;
 
 grant select on public.companies to authenticated;
 grant insert (name, website, description, created_by) on public.companies to authenticated;
@@ -446,8 +449,17 @@ create policy "job_branches_select_job_visible"
           or (select public.cc_role()) = 'admin'
           or (
             (select public.cc_role()) = 'student'
-            and j.status = 'approved'
-            and (j.deadline is null or j.deadline >= current_date)
+            and (
+              -- approved and open, or already applied to (audit F-7: tracking
+              -- survives closing/expiry, criteria stay visible too)
+              (j.status = 'approved'
+                and (j.deadline is null or j.deadline >= current_date))
+              or exists (
+                select 1 from public.applications a
+                where a.job_id = j.id
+                  and a.student_id = auth.uid()
+              )
+            )
           )
         )
     )
@@ -486,8 +498,15 @@ create policy "job_skills_select_job_visible"
           or (select public.cc_role()) = 'admin'
           or (
             (select public.cc_role()) = 'student'
-            and j.status = 'approved'
-            and (j.deadline is null or j.deadline >= current_date)
+            and (
+              (j.status = 'approved'
+                and (j.deadline is null or j.deadline >= current_date))
+              or exists (
+                select 1 from public.applications a
+                where a.job_id = j.id
+                  and a.student_id = auth.uid()
+              )
+            )
           )
         )
     )
@@ -770,6 +789,12 @@ begin
       raise exception 'CC005: admins review jobs but do not edit their content';
     end if;
 
+    -- Closed is terminal for admins as well (audit F-3): reopening is not an
+    -- approved transition.
+    if old.status = 'closed' then
+      raise exception 'CC011: closed jobs cannot be reopened';
+    end if;
+
     if new.status <> old.status
        and new.status not in ('approved', 'rejected', 'pending') then
       raise exception 'CC011: admins may set pending, approved or rejected only';
@@ -801,7 +826,12 @@ declare
   v_posted_by uuid;
   v_status text;
 begin
-  v_job_id := coalesce(new.job_id, old.job_id);
+  -- NEW is unassigned on DELETE: read it only for INSERT/UPDATE (audit F-1).
+  if tg_op = 'DELETE' then
+    v_job_id := old.job_id;
+  else
+    v_job_id := new.job_id;
+  end if;
 
   if current_user = 'authenticated' then
     select j.posted_by, j.status into v_posted_by, v_status

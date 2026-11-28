@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { createJobAction, updateJobAction } from "@/actions/jobs";
 import type { FormResult } from "@/actions/types";
 import { SubmitButton } from "@/components/auth/login-form";
@@ -90,9 +90,13 @@ export function JobForm({ mode, jobId, values, criteria, branches, drives }: Job
     driveId,
   };
 
-  if (state?.ok && state.redirectTo) {
-    router.push(state.redirectTo);
-  }
+  // Navigate on success (audit F-6: navigation belongs in an effect, not in
+  // the render body).
+  useEffect(() => {
+    if (state?.ok && state.redirectTo) {
+      router.push(state.redirectTo);
+    }
+  }, [state, router]);
 
   function addSkill() {
     const name = draftSkill.trim();

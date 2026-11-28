@@ -678,6 +678,10 @@ export type Database = {
         Args: { p_user_id: string; p_is_active: boolean };
         Returns: undefined;
       };
+      link_recruiter_company: {
+        Args: { p_company_id: number };
+        Returns: undefined;
+      };
       find_or_create_skills: {
         Args: { p_names: string[] };
         Returns: { skill_id: number; name: string }[];
