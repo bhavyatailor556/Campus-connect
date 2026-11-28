@@ -10,17 +10,20 @@ import type { Role } from "@/types/app";
 type AppShellProps = {
   role: Role;
   fullName: string;
+  userId: string;
   children: React.ReactNode;
 };
 
 /**
  * The authenticated area's shared layout: desktop sidebar, sticky topbar with
- * a mobile Sheet nav, main content container, and the toast outlet.
+ * a mobile Sheet nav, live notification bell, main content container, and
+ * the toast outlet.
  *
- * `role` and `fullName` come from the server-verified page (requireRole) —
- * this shell is presentation only and performs no authorization of its own.
+ * `role`, `fullName` and `userId` come from the server-verified layout
+ * (requireRole) — this shell is presentation only and performs no
+ * authorization of its own.
  */
-export function AppShell({ role, fullName, children }: AppShellProps) {
+export function AppShell({ role, fullName, userId, children }: AppShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
 
   return (
@@ -47,6 +50,7 @@ export function AppShell({ role, fullName, children }: AppShellProps) {
         <Topbar
           role={role}
           fullName={fullName}
+          userId={userId}
           onOpenMobileNav={() => setMobileNavOpen(true)}
         />
 

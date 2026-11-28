@@ -14,7 +14,7 @@ export default async function RecruiterLayout({
 }) {
   const user = await requireRole("recruiter");
   return (
-    <AppShell role="recruiter" fullName={user.fullName}>
+    <AppShell role="recruiter" fullName={user.fullName} userId={user.id}>
       {children}
     </AppShell>
   );

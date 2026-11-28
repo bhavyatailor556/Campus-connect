@@ -15,7 +15,7 @@ export default async function StudentLayout({
 }) {
   const user = await requireRole("student");
   return (
-    <AppShell role="student" fullName={user.fullName}>
+    <AppShell role="student" fullName={user.fullName} userId={user.id}>
       {children}
     </AppShell>
   );

@@ -14,7 +14,7 @@ export default async function AdminLayout({
 }) {
   const user = await requireRole("admin");
   return (
-    <AppShell role="admin" fullName={user.fullName}>
+    <AppShell role="admin" fullName={user.fullName} userId={user.id}>
       {children}
     </AppShell>
   );
