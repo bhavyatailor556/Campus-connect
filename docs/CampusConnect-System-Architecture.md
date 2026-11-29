@@ -1,6 +1,8 @@
 # CampusConnect – System Architecture
 
-> **Canonical specification (revised November 28, 2026).** This is the approved 18-table, five-application-status design and the single source of truth for implementation. The earlier round-by-round 20-table proposal is archived at `archive/CampusConnect – System Architecture (2).md` and is **not** an active specification.
+> **Update 2026-11-29:** added branch divisions. Placement drives remain visible to everyone. Email dispatch has been removed, which supersedes any email-sending references below.
+
+> **Canonical specification (revised November 28, 2026).** This is the approved 19-table, five-application-status design and the single source of truth for implementation. The earlier round-by-round 20-table proposal is archived at `archive/CampusConnect – System Architecture (2).md` and is **not** an active specification.
 
 Nov 27, 2026 · @Bhavya
 
@@ -46,7 +48,10 @@ campusconnect/
 │   │   ├── 0002_security.sql      # grants and RLS policies
 │   │   ├── 0003_functions.sql     # apply, review, matching
 │   │   ├── 0004_notifications.sql # triggers and Realtime
-│   │   └── 0005_storage.sql       # buckets and file policies
+│   │   ├── 0005_storage.sql       # buckets and file policies
+│   │   ├── 0006_branches_authenticated_read.sql
+│   │   ├── 0007_rls_recursion_fix.sql
+│   │   └── 0008_branch_divisions.sql
 │   └── seed.sql
 ├── src/
 │   ├── proxy.ts            # session refresh
@@ -115,15 +120,16 @@ Recruiters see profiles only for their own applicants, and see resumes and certi
 
 ## Database schema
 
-The database has 18 tables in the `public` schema, linked to the login records that Supabase Auth keeps in `auth.users`.
+The database has 19 tables in the `public` schema, linked to the login records that Supabase Auth keeps in `auth.users`.
 
-&#91;embedded content: core database relationships · 18 tables\]
+&#91;embedded content: core database relationships · 19 tables\]
 
 | Table | Main columns | Keys and rules |
 | --- | --- | --- |
 | `profiles` | id, full\_name, email, role, is\_active, email\_opt\_in, created\_at | PK id, FK auth.users; role is student, recruiter or admin |
 | `branches` | id, code, name | PK id; code unique |
-| `student_profiles` | user\_id, roll\_no, branch\_id, cgpa, graduation\_year, tenth\_pct, twelfth\_pct, phone | PK user\_id; FK profiles, branches; cgpa 0 to 10 |
+| `divisions` | id, branch\_id, name | PK id; name A to D; unique per branch; clients read only |
+| `student_profiles` | user\_id, roll\_no, branch\_id, division\_id, cgpa, graduation\_year, tenth\_pct, twelfth\_pct, phone | PK user\_id; FK profiles, branches; cgpa 0 to 10; division must belong to the branch and cannot be set without one |
 | `companies` | id, name, website, description, created\_by | PK id; name unique |
 | `recruiter_profiles` | user\_id, company\_id, designation, phone | PK user\_id; FK profiles, companies |
 | `skills` | id, name | PK id; name unique, compared case-insensitively |
@@ -153,7 +159,7 @@ A job reaches students only after approval, and each application moves through t
 - Public users can register only as `student` or `recruiter`.
 - Public registration must never create an admin account or permit self-promotion.
 - The first admin is assigned manually by the owner in the Supabase SQL Editor after creating the account.
-- Profile/role setup is completed after the Auth user is created. Students choose their branch at registration.
+- Profile/role setup is completed after the Auth user is created. Students must choose a branch and a division (A to D) at registration; recruiters choose neither. Students created before divisions existed may have none.
 
 ### Job approval
 
@@ -169,7 +175,7 @@ A student is eligible only when all of the following hold:
 - Student account is active.
 - Job is approved, not closed, and before its deadline.
 - Student CGPA meets the job's minimum CGPA.
-- Student branch is allowed; an empty allowed-branch list means no branch restriction.
+- Student branch is allowed; an empty allowed-branch list means no branch restriction. Division never affects eligibility.
 - Student has every required skill; an empty job-skill list means no skill restriction.
 - The selected resume belongs to the student and is active.
 
@@ -274,6 +280,7 @@ Resend's free plan is reported to allow [3,000 emails a month and 100 a day](htt
 | Placed students | Distinct students selected for at least one full-time job |
 | Placement rate | Placed students ÷ active students × 100 |
 | Branch-wise results | Students, applications and placed students per branch |
+| Division-wise results | Students, applications, placed students and placement rate per branch-division |
 
 ## Security
 

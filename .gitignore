@@ -45,3 +45,5 @@ next-env.d.ts
 # Local development configuration
 .zcode/
 supabase/.temp/
+# Local working notes
+task progress/

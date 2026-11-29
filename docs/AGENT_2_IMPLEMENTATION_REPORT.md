@@ -135,3 +135,16 @@ Deferred by owner decision: F-4 (friendly duplicate-resume message), F-5 (double
 ## 10. Demonstration readiness
 
 **Ready for the demo once §8 steps 1–4 are done (~30–45 minutes of owner actions).** The full three-role walkthrough in `docs/USER_GUIDE.md` §4 exercises every implemented feature end-to-end; local checks (lint/typecheck/59 unit tests/production build) are all green at the final commit.
+
+## Update 2026-11-29: branches and divisions
+
+Earlier sections are kept as history. This update supersedes them where they differ.
+
+- Migration `0008_branch_divisions.sql` is applied to the hosted project and `seed.sql` has been run: IT, AIDS, AIML and CE, each with divisions A to D. The database now has 19 tables.
+- New student sign-ups must supply a branch and a matching division (enforced by the database). Existing students may have no division.
+- A division cannot be saved without a branch. Client roles can only read `divisions`.
+- Email dispatch was removed. Placement drives remain visible to everyone.
+- Local checks: lint, typecheck, 62 unit tests and build passed.
+- Owner browser checks passed: registration, student profile, admin users and analytics, job approval, application, recruiter applicant and interview views.
+- Not tested: blocking an IT student from an AIML-only job, thorough cross-account access checks, Playwright end-to-end tests.
+- `src/types/database.ts` is still hand-written.

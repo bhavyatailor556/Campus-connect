@@ -255,3 +255,16 @@ Scripts: `dev`, `build`, `start`, `lint` (`eslint`), `typecheck` (`tsc --noEmit`
 ## 14. Gate statement
 
 **Agent 2 may now start** for all work that does not require a live database: pages, components, Server Actions, queries, validation, email/realtime wiring and tests can be built against this contract immediately. Live verification of RLS, RPCs, Storage and Realtime depends on the owner completing §9/§13 first — until then, nothing has been applied to any hosted project, and `docs/AGENT_1_FOUNDATION_HANDOFF.md` (this file) is the only source for exported names and RPC signatures.
+
+## Update 2026-11-29: branches and divisions
+
+Earlier sections are kept as history. This update supersedes them where they differ.
+
+- Migration `0008_branch_divisions.sql` is applied to the hosted project and `seed.sql` has been run: IT, AIDS, AIML and CE, each with divisions A to D. The database now has 19 tables.
+- New student sign-ups must supply a branch and a matching division (enforced by the database). Existing students may have no division.
+- A division cannot be saved without a branch. Client roles can only read `divisions`.
+- Email dispatch was removed. Placement drives remain visible to everyone.
+- Local checks: lint, typecheck, 62 unit tests and build passed.
+- Owner browser checks passed: registration, student profile, admin users and analytics, job approval, application, recruiter applicant and interview views.
+- Not tested: blocking an IT student from an AIML-only job, thorough cross-account access checks, Playwright end-to-end tests.
+- `src/types/database.ts` is still hand-written.
