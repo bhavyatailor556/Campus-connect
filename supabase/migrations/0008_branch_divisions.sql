@@ -49,6 +49,12 @@ alter table public.student_profiles
   foreign key (branch_id, division_id)
   references public.divisions (branch_id, id);
 
+-- A division is only meaningful with a branch. Without this, a NULL branch_id
+-- would skip the composite foreign key check.
+alter table public.student_profiles
+  add constraint student_profiles_division_needs_branch
+  check (division_id is null or branch_id is not null);
+
 comment on column public.student_profiles.division_id is
   'Academic division within the branch (e.g. IT-A). Nullable for records created before divisions existed; new registrations and profile edits require it.';
 
@@ -59,6 +65,8 @@ grant update (division_id) on public.student_profiles to authenticated;
 -- ----------------------------------------------------------------- grants ---
 -- Reference data, exactly like branches: readable by anonymous visitors
 -- (the registration form needs it), never writable by client roles.
+-- Drop any default privileges first, so client roles end up with SELECT only.
+revoke all on public.divisions from anon, authenticated;
 grant select on public.divisions to anon;
 grant select on public.divisions to authenticated;
 
@@ -134,6 +142,11 @@ begin
       ) then
         raise exception 'CC013: division does not belong to the selected branch';
       end if;
+    end if;
+
+    -- New student accounts must have both a branch and a division.
+    if v_branch is null or v_division is null then
+      raise exception 'CC013: branch and division are required for student registration';
     end if;
 
     insert into public.student_profiles (user_id, branch_id, division_id)
